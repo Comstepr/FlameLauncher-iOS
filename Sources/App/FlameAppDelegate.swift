@@ -94,6 +94,9 @@ final class FlameAppDelegate: UIResponder, UIApplicationDelegate {
 /// 예전에는 같은 목적으로 `preferredScreenEdgesDeferringSystemGestures` 를 켰는데,
 /// 그건 인디케이터를 **계속 띄워 두는** 설정이라 오히려 역효과였다.
 final class FlameHostingController<Content: View>: UIHostingController<Content> {
+    override var prefersPointerLocked: Bool { GamePointerLock.isRequested }
+    override var childViewControllerForPointerLock: UIViewController? { nil }
+
     // ⚠️ 가장자리 제스처 지연(`preferredScreenEdgesDeferringSystemGestures`)은 **걸지
     //    않는다**. 걸어 두면 iOS 가 "여기는 한 번 더 쓸어야 나갑니다" 를 알리려고 홈
     //    인디케이터를 계속 띄워 두기 때문에, 자동 숨김이 아예 오지 않는다 —

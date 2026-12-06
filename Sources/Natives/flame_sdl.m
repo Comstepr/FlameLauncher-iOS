@@ -221,6 +221,8 @@ enum {
 static struct {
     bool     (*PushEvent)(FlameSDLEvent *);
     void    *(*GetKeyboardFocus)(void);
+    void   **(*GetWindows)(int *);
+    void      (*Free)(void *);
     uint32_t (*GetWindowID)(void *);
     bool     (*GetWindowSize)(void *, int *, int *);
     bool     (*GetWindowRelativeMouseMode)(void *);
@@ -242,6 +244,8 @@ static void *flame_sdlWindow(void) {
         if (!h) return NULL;
 #define FLAME_SDL_LOAD(name) sdl.name = (__typeof__(sdl.name))dlsym(h, "SDL_" #name)
         FLAME_SDL_LOAD(GetKeyboardFocus);
+        FLAME_SDL_LOAD(GetWindows);
+        sdl.Free = (__typeof__(sdl.Free))dlsym(h, "SDL_free");
         FLAME_SDL_LOAD(GetWindowID);
         FLAME_SDL_LOAD(GetWindowSize);
         FLAME_SDL_LOAD(GetWindowRelativeMouseMode);
@@ -365,6 +369,22 @@ bool flame_sdl_sendScroll(double dx, double dy) {
 /// 게임이 마우스를 잡고 있으면 1, 아니면 0. SDL 창이 없으면 -1(GLFW 쪽 상태를 볼 것).
 /// 26.3 은 grab 을 SDL_SetWindowRelativeMouseMode 로 건다(InputConstants.grabMouse).
 int flame_sdl_isGrabbing(void) {
-    void *w = flame_sdlWindow();
-    return w ? sdl.GetWindowRelativeMouseMode(w) : -1;
+    void *focused = flame_sdlWindow();
+    if (focused && sdl.GetWindowRelativeMouseMode(focused)) return 1;
+    if (!sdl.GetWindows || !sdl.Free) return focused ? 0 : -1;
+
+    // After the game view is adopted, SDL's keyboard focus can be absent or
+    // point to a utility window. Check which window actually requested capture.
+    int count = 0;
+    void **windows = sdl.GetWindows(&count);
+    if (!windows) return focused ? 0 : -1;
+    int grabbing = focused || count > 0 ? 0 : -1;
+    for (int i = 0; i < count; i++) {
+        if (windows[i] != focused && sdl.GetWindowRelativeMouseMode(windows[i])) {
+            grabbing = 1;
+            break;
+        }
+    }
+    sdl.Free(windows);
+    return grabbing;
 }

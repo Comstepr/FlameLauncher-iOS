@@ -81,7 +81,7 @@ private struct GamePresentation: UIViewControllerRepresentable {
 
         func updatePresentation() {
             guard let instance, let launcher else {
-                game?.dismiss(animated: true)
+                game?.presentingViewController?.dismiss(animated: true)
                 return
             }
             guard game == nil, viewIfLoaded?.window != nil else { return }
@@ -94,18 +94,29 @@ private struct GamePresentation: UIViewControllerRepresentable {
     }
 }
 
+@MainActor
+enum GamePointerLock {
+    static private(set) var isRequested = false
+
+    static func setRequested(_ locked: Bool, for game: UIViewController) {
+        guard isRequested != locked else { return }
+        isRequested = locked
+        game.setNeedsUpdateOfPrefersPointerLocked()
+        game.viewIfLoaded?.window?.rootViewController?.setNeedsUpdateOfPrefersPointerLocked()
+        print("[FlameLauncher] Pointer lock requested: \(locked)")
+    }
+}
+
 private final class GameHostingController: UIHostingController<AnyView> {
-    private var locksPointer = false
-    override var prefersPointerLocked: Bool { locksPointer }
+    override var prefersPointerLocked: Bool { GamePointerLock.isRequested }
     override var childViewControllerForPointerLock: UIViewController? { nil }
 
     init(instance: InstanceMeta, launcher: LauncherModel) {
         super.init(rootView: AnyView(EmptyView()))
         rootView = AnyView(
             GameView(meta: instance, onPointerLockChange: { [weak self] locked in
-                guard let self, locksPointer != locked else { return }
-                locksPointer = locked
-                setNeedsUpdateOfPrefersPointerLocked()
+                guard let self else { return }
+                GamePointerLock.setRequested(locked, for: self)
             })
             .environment(launcher)
             .environment(AuthStore.shared)

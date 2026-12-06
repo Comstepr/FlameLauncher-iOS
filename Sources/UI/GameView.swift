@@ -42,7 +42,7 @@ struct GameView: View {
     private var renderer: Renderer { RendererStore.resolve(for: meta) }
 
     private var shouldLockPointer: Bool {
-        scenePhase == .active && !isBooting && isGrabbing && !showMenu && !showKeyboard
+        !isBooting && isGrabbing && !showMenu && !showKeyboard
     }
 
     var body: some View {
