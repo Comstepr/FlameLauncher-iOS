@@ -221,6 +221,7 @@ enum {
 static struct {
     bool     (*PushEvent)(FlameSDLEvent *);
     void    *(*GetKeyboardFocus)(void);
+    void    *(*GetMouseFocus)(void);
     void   **(*GetWindows)(int *);
     void      (*Free)(void *);
     uint32_t (*GetWindowID)(void *);
@@ -244,6 +245,7 @@ static void *flame_sdlWindow(void) {
         if (!h) return NULL;
 #define FLAME_SDL_LOAD(name) sdl.name = (__typeof__(sdl.name))dlsym(h, "SDL_" #name)
         FLAME_SDL_LOAD(GetKeyboardFocus);
+        FLAME_SDL_LOAD(GetMouseFocus);
         FLAME_SDL_LOAD(GetWindows);
         sdl.Free = (__typeof__(sdl.Free))dlsym(h, "SDL_free");
         FLAME_SDL_LOAD(GetWindowID);
@@ -311,6 +313,10 @@ bool flame_sdl_sendChar(unsigned int codepoint) {
     return true;
 }
 
+// The push-event path does not update SDL’s device state. Retain the last
+// absolute position so synthetic menu clicks carry the same coordinates.
+static float flame_sdlPointerX, flame_sdlPointerY;
+
 bool flame_sdl_sendMouseButton(int glfwButton, int action) {
     void *w = flame_sdlWindow();
     if (!w) return false;
@@ -323,6 +329,8 @@ bool flame_sdl_sendMouseButton(int glfwButton, int action) {
     e.button.button = sdlButton[glfwButton];
     e.button.down = action != 0;
     e.button.clicks = 1;
+    e.button.x = flame_sdlPointerX;
+    e.button.y = flame_sdlPointerY;
     sdl.PushEvent(&e);
     return true;
 }
@@ -346,7 +354,19 @@ bool flame_sdl_sendCursorPos(int mode, double x, double y) {
     // SDL 창 좌표는 pt 라 비율로 되돌린다.
     int ww = 0, wh = 0;
     if (windowWidth > 0 && windowHeight > 0 && sdl.GetWindowSize(w, &ww, &wh)) {
-        sdl.WarpMouseInWindow(w, (float)(x * ww / windowWidth), (float)(y * wh / windowHeight));
+        flame_sdlPointerX = (float)(x * ww / windowWidth);
+        flame_sdlPointerY = (float)(y * wh / windowHeight);
+        if (sdl.GetMouseFocus && sdl.GetMouseFocus() == w) {
+            sdl.WarpMouseInWindow(w, flame_sdlPointerX, flame_sdlPointerY);
+        } else {
+            // UIKit owns the visible cursor after the SDL view moves into our window.
+            FlameSDLEvent e = {0};
+            e.motion.type = FLAME_SDL_MOUSE_MOTION;
+            e.motion.windowID = sdl.GetWindowID(w);
+            e.motion.x = flame_sdlPointerX;
+            e.motion.y = flame_sdlPointerY;
+            sdl.PushEvent(&e);
+        }
     }
     return true;
 }

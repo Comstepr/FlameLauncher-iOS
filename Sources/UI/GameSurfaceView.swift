@@ -61,7 +61,7 @@ enum GameSurfaceHolder {
 }
 
 /// OSMesa(Zink) 경로용 — 일반 CALayer.
-class MinecraftSurfaceView: UIView {
+class MinecraftSurfaceView: UIView, UIGestureRecognizerDelegate {
     var runtime: JavaRuntime = StubJavaRuntime()
     var onReady: ((CALayer, CGSize) -> Void)?
     var sensitivity: Double = 1.5
@@ -104,6 +104,16 @@ class MinecraftSurfaceView: UIView {
         backgroundColor = .black
         layer.isOpaque = true
         layer.drawsAsynchronously = true
+
+        let hover = UIHoverGestureRecognizer(target: self, action: #selector(handlePointerHover))
+        hover.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.indirectPointer.rawValue)]
+        addGestureRecognizer(hover)
+
+        let click = UITapGestureRecognizer(target: self, action: #selector(handlePointerClick))
+        click.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.indirectPointer.rawValue)]
+        click.buttonMaskRequired = .primary
+        click.delegate = self
+        addGestureRecognizer(click)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -195,11 +205,36 @@ class MinecraftSurfaceView: UIView {
         runtime.sendKey(49 + index, action: GlfwKeys.release, mods: 0)
     }
 
+    // SDL’s view is display-only once we adopt it. UIKit receives absolute
+    // pointer events on this view while Minecraft’s menus are open.
+    @objc private func handlePointerHover(_ gesture: UIHoverGestureRecognizer) {
+        guard !runtime.isGrabbing, gesture.state == .began || gesture.state == .changed else { return }
+        moveMenuPointer(to: gesture.location(in: self))
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        !runtime.isGrabbing
+    }
+
+    @objc private func handlePointerClick(_ gesture: UITapGestureRecognizer) {
+        guard gesture.state == .ended, !runtime.isGrabbing else { return }
+        moveMenuPointer(to: gesture.location(in: self))
+        sendTap(GlfwKeys.mouseLeft)
+    }
+
+    private func moveMenuPointer(to point: CGPoint) {
+        cursor = point
+        let gamePoint = toGame(point)
+        runtime.sendCursorPos(gamePoint.x, gamePoint.y, relative: false)
+    }
+
     // MARK: - 터치
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         // 첫 손가락만 카메라/클릭을 담당한다. 이미 활성 포인터가 있으면 무시.
-        guard activeTouch == nil, let touch = touches.first else { return }
+        let grabbing = runtime.isGrabbing
+        guard activeTouch == nil,
+              let touch = touches.first(where: { grabbing || $0.type != .indirectPointer }) else { return }
         activeTouch = touch
         downPoint = touch.location(in: self)
         lastPoint = downPoint
@@ -216,11 +251,7 @@ class MinecraftSurfaceView: UIView {
         }
 
         // 메뉴/인벤토리(grab 아님)에서는 손가락 위치가 곧 커서 위치다.
-        if !runtime.isGrabbing {
-            cursor = downPoint
-            let p = toGame(downPoint)
-            runtime.sendCursorPos(p.x, p.y, relative: false)
-        }
+        if !runtime.isGrabbing { moveMenuPointer(to: downPoint) }
 
         // 길게 누르기(채굴)는 인게임에서만 의미가 있다. 메뉴에서 걸리면 드래그와 엉킨다.
         if runtime.isGrabbing { scheduleLongPress() }
@@ -253,9 +284,7 @@ class MinecraftSurfaceView: UIView {
                 guiDragging = true
                 runtime.sendMouseButton(GlfwKeys.mouseLeft, action: GlfwKeys.press)
             }
-            cursor = point
-            let p = toGame(point)
-            runtime.sendCursorPos(p.x, p.y, relative: false)
+            moveMenuPointer(to: point)
         }
     }
 
@@ -285,7 +314,10 @@ class MinecraftSurfaceView: UIView {
         // ⚠️ 누르고 **같은 프레임에** 떼면 게임이 통째로 못 본다. 마인크래프트는 틱마다
         //    한 번 입력을 읽기 때문에(50ms), 그 사이에 눌렀다 뗀 건 없던 일이 된다.
         //    안드로이드도 같은 이유로 50ms 를 두고 뗀다.
-        let button = tapButton
+        sendTap(tapButton)
+    }
+
+    private func sendTap(_ button: Int) {
         runtime.sendMouseButton(button, action: GlfwKeys.press)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [runtime] in
             runtime.sendMouseButton(button, action: GlfwKeys.release)
@@ -293,6 +325,7 @@ class MinecraftSurfaceView: UIView {
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let touch = activeTouch, touches.contains(touch) else { return }
         cancelLongPress()
         // 끌던 중 취소되면 버튼이 눌린 채로 남는다 — 반드시 떼준다.
         if guiDragging {
@@ -315,10 +348,7 @@ class MinecraftSurfaceView: UIView {
         if runtime.isGrabbing {
             runtime.sendCursorPos(dx, dy, relative: true)
         } else {
-            cursor.x += dx
-            cursor.y += dy
-            let p = toGame(cursor)
-            runtime.sendCursorPos(p.x, p.y, relative: false)
+            moveMenuPointer(to: CGPoint(x: cursor.x + dx, y: cursor.y + dy))
         }
     }
 
