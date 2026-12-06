@@ -21,8 +21,8 @@ struct GameLauncher {
             case .noRuntime(let major):
                 let have = JavaInstallStore.installed().map { String($0.majorVersion) }
                 let list = have.isEmpty ? String(localized: "없음") : have.joined(separator: ", ")
-                return "이 버전에는 Java \(major) 이상이 필요합니다. (설치된 JRE: \(list))\n"
-                     + "Documents/runtimes/ 아래에 iOS용 OpenJDK \(major) 를 넣어주세요."
+                return String(localized: "이 버전에는 Java \(major) 이상이 필요합니다. (설치된 JRE: \(list))\n")
+                     + String(localized: "Documents/runtimes/ 아래에 iOS용 OpenJDK \(major) 를 넣어주세요.")
             }
         }
     }

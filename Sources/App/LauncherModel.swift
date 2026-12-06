@@ -225,11 +225,11 @@ final class LauncherModel {
             print("[Flame] 재시작 필요: \(name) -> \(meta.name) (끝난 JVM: \(jvmExited))")
             let body = (jvmExited
                 ? String(localized: "게임을 끝내면 자바 가상머신도 같이 사라집니다. ")
-                : "이번 실행에서는 \(name) 을(를) 이미 띄웠습니다. ")
+                : String(localized: "이번 실행에서는 \(name) 을(를) 이미 띄웠습니다. "))
                 + String(localized: "자바 가상머신은 앱 실행당 한 번만 뜰 수 있어서 앱이 새로 떠야 합니다.\n\n")
-                + "전환을 누르면 JIT 도구를 거쳐 알아서 다시 뜨고, \(meta.name) 가 바로 실행됩니다."
+                + String(localized: "전환을 누르면 JIT 도구를 거쳐 알아서 다시 뜨고, \(meta.name) 가 바로 실행됩니다.")
             alert = AlertMessage(
-                title: jvmExited ? "\(meta.name) 를 다시 실행할까요?" : "\(meta.name) 로 전환할까요?",
+                title: jvmExited ? String(localized: "\(meta.name) 를 다시 실행할까요?") : String(localized: "\(meta.name) 로 전환할까요?"),
                 message: body,
                 confirmTitle: String(localized: "전환"),
                 confirm: { [weak self] in self?.switchTo(meta) },

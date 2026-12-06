@@ -19,7 +19,7 @@ enum HTTP {
         /// 실패 응답 본문. Xbox Live 는 거절 사유(XErr)를 여기에만 담아 보내므로 버리면 안 된다.
         var body: Data = Data()
 
-        var errorDescription: String? { "요청 실패 (\(code)): \(url)" }
+        var errorDescription: String? { String(localized: "요청 실패 (\(code)): \(url)") }
 
         /// 본문을 JSON 으로 읽는다. 파싱 실패면 nil.
         var json: [String: Any]? {

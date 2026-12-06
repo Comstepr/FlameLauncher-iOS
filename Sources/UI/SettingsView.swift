@@ -93,7 +93,7 @@ struct SettingsView: View {
     }
 
     private var rendererSection: some View {
-        Section("기본 렌더러", note: "새 인스턴스가 사용할 렌더러. 인스턴스별로 따로 지정할 수도 있어요.") {
+        Section(String(localized: "기본 렌더러"), note: String(localized: "새 인스턴스가 사용할 렌더러. 인스턴스별로 따로 지정할 수도 있어요.")) {
             ForEach(Renderer.allCases) { item in
                 Button { renderer = item } label: {
                     HStack(alignment: .top, spacing: 12) {
@@ -134,7 +134,7 @@ struct SettingsView: View {
     }
 
     private var screenSection: some View {
-        Section("화면 설정") {
+        Section(String(localized: "화면 설정")) {
             toggleRow("🖥", String(localized: "전체 화면"), String(localized: "시스템 바를 숨기고 화면을 꽉 채웁니다"),
                       isOn: $settings.fullscreen)
 
@@ -190,7 +190,7 @@ struct SettingsView: View {
             HStack(spacing: 6) {
                 hudChoice(0, label: String(localized: "자동"), enabled: true)
                 ForEach(2...4, id: \.self) { value in
-                    hudChoice(value, label: "\(value)배", enabled: value <= maxScale)
+                    hudChoice(value, label: String(localized: "\(value)배"), enabled: value <= maxScale)
                 }
             }
 
@@ -227,15 +227,15 @@ struct SettingsView: View {
                                                        fullHeightPx: fullH),
            need > settings.resolutionScalePercent {
             return String(localized: "인벤토리·핫바가 커지고 터치 영역도 같이 커집니다. ")
-                 + "\(maxScale + 1)배는 대형 상자가 잘려서 잠겨 있습니다 — "
-                 + "렌더 해상도를 \(need)% 이상으로 올리면 열립니다."
+                 + String(localized: "\(maxScale + 1)배는 대형 상자가 잘려서 잠겨 있습니다 — ")
+                 + String(localized: "렌더 해상도를 \(need)% 이상으로 올리면 열립니다.")
         }
         return maxScale > autoScale
             ? String(localized: "인벤토리·핫바가 커지고 터치 영역도 같이 커집니다. 잘리는 단계는 잠겨 있습니다.")
             : String(localized: "지금 해상도에서는 자동값이 이미 최대입니다. 해상도를 올리면 더 큰 단계가 열립니다.")
     }
     private var memorySection: some View {
-        Section("메모리", note: "기기 전체 \(JvmSettingsStore.totalRamMb)MB · 권장 상한 \(ceiling)MB") {
+        Section(String(localized: "메모리"), note: String(localized: "기기 전체 \(JvmSettingsStore.totalRamMb)MB · 권장 상한 \(ceiling)MB")) {
             sliderRow(
                 "🧠", String(localized: "최대 힙 (-Xmx)"),
                 value: Binding(get: { Double(settings.maxHeapMb) },
@@ -251,13 +251,13 @@ struct SettingsView: View {
     }
 
     private var gameplaySection: some View {
-        Section("게임플레이") {
+        Section(String(localized: "게임플레이")) {
             sliderRow(
                 "🌍", String(localized: "렌더 거리"),
                 value: Binding(get: { Double(settings.renderDistance) },
                                set: { settings.renderDistance = Int($0) }),
                 range: 2...16, step: 1,
-                valueLabel: "\(settings.renderDistance) 청크",
+                valueLabel: String(localized: "\(settings.renderDistance) 청크"),
                 note: String(localized: "첫 실행에만 적용됩니다. 이후엔 게임 안에서 바꾼 값이 유지돼요.")
             )
             sliderRow(
@@ -276,9 +276,8 @@ struct SettingsView: View {
 
     /// JIT 페어링 파일 — 한 번 넣으면 앱이 키체인에 보관해서 재설치해도 살아남는다.
     private var pairingSection: some View {
-        Section("JIT 페어링 파일",
-                note: "StikDebug 가 JIT 를 켤 때 쓰는 파일입니다. 한 번만 넣으면 앱이 보관하고, "
-                    + "앱을 다시 깔아도 알아서 되살립니다.") {
+        Section(String(localized: "JIT 페어링 파일"),
+                note: String(localized: "StikDebug 가 JIT 를 켤 때 쓰는 파일입니다. 한 번만 넣으면 앱이 보관하고, 앱을 다시 깔아도 알아서 되살립니다.")) {
             HStack(spacing: 10) {
                 Text(pairingReady ? "✅" : "⚠️")
                 VStack(alignment: .leading, spacing: 2) {
@@ -315,7 +314,7 @@ struct SettingsView: View {
     }
 
     private var advancedSection: some View {
-        Section("고급", note: "한 줄에 하나씩. 무엇을 하는지 아는 경우에만 사용하세요.") {
+        Section(String(localized: "고급"), note: String(localized: "한 줄에 하나씩. 무엇을 하는지 아는 경우에만 사용하세요.")) {
             TextEditor(text: $settings.extraJvmArgs)
                 .font(.system(size: 12, design: .monospaced))
                 .foregroundStyle(FlameColor.textMain)

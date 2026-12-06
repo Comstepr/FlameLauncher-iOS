@@ -138,7 +138,7 @@ final class Terracotta {
             // 방 코드가 틀리면 테라코타가 400 을 돌려준다. 조용히 삼키면
             // "눌렀는데 아무 일도 안 일어남" 이 된다.
             if let http = response as? HTTPURLResponse, http.statusCode >= 400 {
-                failure = http.statusCode == 400 ? "방 코드를 확인해주세요." : "요청이 거부됐습니다 (\(http.statusCode))."
+                failure = http.statusCode == 400 ? String(localized: "방 코드를 확인해주세요.") : String(localized: "요청이 거부됐습니다 (\(http.statusCode)).")
                 return
             }
             failure = nil

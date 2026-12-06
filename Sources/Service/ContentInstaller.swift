@@ -77,7 +77,7 @@ struct ContentInstaller {
 
                 guard let urlString = dependency.downloadURL else { continue }
                 onProgress(DownloadProgress(phase: .installingLoader,
-                                            fileName: "의존성: \(dependency.fileName)"))
+                                            fileName: String(localized: "의존성: \(dependency.fileName)")))
                 Paths.ensureDir(dest.deletingLastPathComponent())
                 try? await HTTP.download(urlString, to: dest)
 
@@ -143,7 +143,7 @@ struct ContentInstaller {
 
         // 1) 바닐라 베이스
         guard let entry = versions.first(where: { $0.id == mcVersion }) else {
-            throw LoaderInstallError.unsupported("모드팩이 요구하는 MC \(mcVersion) 을 목록에서 못 찾았습니다.")
+            throw LoaderInstallError.unsupported(String(localized: "모드팩이 요구하는 MC \(mcVersion) 을 목록에서 못 찾았습니다."))
         }
         let prepared = try await MinecraftDownloader(
             instanceDir: meta.dir, versionEntry: entry, onProgress: onProgress
@@ -230,7 +230,7 @@ struct ContentInstaller {
 
         // 1) 바닐라 베이스
         guard let entry = versions.first(where: { $0.id == mcVersion }) else {
-            throw LoaderInstallError.unsupported("모드팩이 요구하는 MC \(mcVersion) 을 목록에서 못 찾았습니다.")
+            throw LoaderInstallError.unsupported(String(localized: "모드팩이 요구하는 MC \(mcVersion) 을 목록에서 못 찾았습니다."))
         }
         let prepared = try await MinecraftDownloader(
             instanceDir: meta.dir, versionEntry: entry, onProgress: onProgress

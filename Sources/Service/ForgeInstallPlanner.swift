@@ -269,7 +269,7 @@ struct ForgeInstallPlanner {
             // installer jar 안의 파일 — 이미 풀어둔 폴더에서 꺼내 쓴다.
             let inside = extracted.appending(path: String(value.dropFirst()))
             guard FileManager.default.fileExists(atPath: inside.path) else {
-                throw LoaderInstallError.missingField("installer 안에 \(value) 가 없습니다 (\(key))")
+                throw LoaderInstallError.missingField(String(localized: "installer 안에 \(value) 가 없습니다 (\(key))"))
             }
             return relative(inside)
         }

@@ -31,6 +31,8 @@ targets:
     deploymentTarget: "17.4"
     sources:
       - path: FlameJIT/Sources
+      - path: FlameJIT/Resources/en.lproj/Localizable.strings
+      - path: FlameJIT/Resources/en.lproj/InfoPlist.strings
     dependencies:
       - framework: Runtime/StikJIT.framework
         embed: true
@@ -111,6 +113,7 @@ targets:
       # 영어·한국어 두 갈래. 키는 소스에 적힌 한국어 문구이고, 시스템 언어가 한국어가
       # 아니면 en 쪽(영어)이 쓰인다. 자세한 건 Localizable.strings 머리말 참고.
       - path: Resources/en.lproj/Localizable.strings
+      - path: Resources/en.lproj/InfoPlist.strings
       - path: Resources/ko.lproj/Localizable.strings
       # iOS(arm64) OpenJDK. 번들에 넣어두면 사용자가 따로 준비할 게 없다.
       # 기기 Documents/runtimes/ 에 넣은 JRE 가 있으면 그쪽이 우선한다.

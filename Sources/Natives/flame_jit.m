@@ -578,7 +578,7 @@ bool FlameNativeAltServerAvailable(void) { return altServerManager() != nil; }
 void FlameNativeRequestAltServerJIT(void (^completion)(bool success, NSString *message)) {
     id<FlameALTServerManager> manager = altServerManager();
     if (!manager) {
-        completion(false, @"AltKit 이 앱에 포함되어 있지 않습니다.");
+        completion(false, NSLocalizedString(@"AltKit 이 앱에 포함되어 있지 않습니다.", @""));
         return;
     }
 
@@ -587,7 +587,7 @@ void FlameNativeRequestAltServerJIT(void (^completion)(bool success, NSString *m
         if (error || !connection) {
             NSLog(@"[FlameJIT] AltServer 자동 연결 실패: %@", error.localizedRecoverySuggestion);
             completion(false, error.localizedRecoverySuggestion
-                ?: @"같은 Wi-Fi 에서 AltServer 를 찾지 못했습니다.");
+                ?: NSLocalizedString(@"같은 Wi-Fi 에서 AltServer 를 찾지 못했습니다.", @""));
             return;
         }
         id<FlameALTServerConnection> conn = connection;
@@ -598,7 +598,7 @@ void FlameNativeRequestAltServerJIT(void (^completion)(bool success, NSString *m
                 completion(true, nil);
             } else {
                 NSLog(@"[FlameJIT] AltServer JIT 실패: %@", error.localizedRecoverySuggestion);
-                completion(false, error.localizedRecoverySuggestion ?: @"AltServer 가 JIT 요청을 거절했습니다.");
+                completion(false, error.localizedRecoverySuggestion ?: NSLocalizedString(@"AltServer 가 JIT 요청을 거절했습니다.", @""));
             }
         }];
     }];
@@ -661,19 +661,19 @@ static void flame_logDiagnostics(void) {
 
 NSString *FlameNativeDiagnostics(void) {
     return [@[
-        [NSString stringWithFormat:@"설치 유형: %@", FlameNativeInstallType()],
-        [NSString stringWithFormat:@"JIT 플래그(CS_DEBUGGED): %@",
-            FlameNativeIsJITEnabled() ? @"켜짐" : @"꺼짐"],
-        [NSString stringWithFormat:@"JIT 메모리(MAP_JIT): %@",
-            FlameNativeCanAllocateJITMemory() ? @"확보 가능 ✓" : @"불가 — dynamic-codesigning 권한 없음"],
-        [NSString stringWithFormat:@"디버거 연결 허용(get-task-allow): %@",
-            FlameNativeIsDebuggable() ? @"예 ✓" : @"아니오 ✗ — 개발용 인증서로 서명해야 합니다"],
-        [NSString stringWithFormat:@"TrollStore JIT: %@", FlameNativeHasTrollStoreJIT() ? @"가능" : @"없음"],
-        [NSString stringWithFormat:@"AltServer 연동: %@", FlameNativeAltServerAvailable() ? @"가능" : @"없음"],
-        [NSString stringWithFormat:@"확장 가상 주소: %@ (없으면 힙 상한이 낮아집니다)",
-            FlameNativeHasEntitlement(@"com.apple.developer.kernel.extended-virtual-addressing") ? @"있음" : @"없음"],
-        [NSString stringWithFormat:@"메모리 상한 완화: %@",
-            FlameNativeHasEntitlement(@"com.apple.developer.kernel.increased-memory-limit") ? @"있음" : @"없음"],
-        [NSString stringWithFormat:@"물리 메모리: %llu MB", NSProcessInfo.processInfo.physicalMemory / 1048576],
+        [NSString stringWithFormat:NSLocalizedString(@"설치 유형: %@", @""), FlameNativeInstallType()],
+        [NSString stringWithFormat:NSLocalizedString(@"JIT 플래그(CS_DEBUGGED): %@", @""),
+            FlameNativeIsJITEnabled() ? NSLocalizedString(@"켜짐", @"") : NSLocalizedString(@"꺼짐", @"")],
+        [NSString stringWithFormat:NSLocalizedString(@"JIT 메모리(MAP_JIT): %@", @""),
+            FlameNativeCanAllocateJITMemory() ? NSLocalizedString(@"확보 가능 ✓", @"") : NSLocalizedString(@"불가 — dynamic-codesigning 권한 없음", @"")],
+        [NSString stringWithFormat:NSLocalizedString(@"디버거 연결 허용(get-task-allow): %@", @""),
+            FlameNativeIsDebuggable() ? NSLocalizedString(@"예 ✓", @"") : NSLocalizedString(@"아니오 ✗ — 개발용 인증서로 서명해야 합니다", @"")],
+        [NSString stringWithFormat:NSLocalizedString(@"TrollStore JIT: %@", @""), FlameNativeHasTrollStoreJIT() ? NSLocalizedString(@"가능", @"") : NSLocalizedString(@"없음", @"")],
+        [NSString stringWithFormat:NSLocalizedString(@"AltServer 연동: %@", @""), FlameNativeAltServerAvailable() ? NSLocalizedString(@"가능", @"") : NSLocalizedString(@"없음", @"")],
+        [NSString stringWithFormat:NSLocalizedString(@"확장 가상 주소: %@ (없으면 힙 상한이 낮아집니다)", @""),
+            FlameNativeHasEntitlement(@"com.apple.developer.kernel.extended-virtual-addressing") ? NSLocalizedString(@"있음", @"") : NSLocalizedString(@"없음", @"")],
+        [NSString stringWithFormat:NSLocalizedString(@"메모리 상한 완화: %@", @""),
+            FlameNativeHasEntitlement(@"com.apple.developer.kernel.increased-memory-limit") ? NSLocalizedString(@"있음", @"") : NSLocalizedString(@"없음", @"")],
+        [NSString stringWithFormat:NSLocalizedString(@"물리 메모리: %llu MB", @""), NSProcessInfo.processInfo.physicalMemory / 1048576],
     ] componentsJoinedByString:@"\n"];
 }
