@@ -283,7 +283,8 @@ final class AuthStore: NSObject {
         case 2_148_916_238:
             return String(localized: "미성년자 계정입니다. 가족 구성원으로 추가되어야 로그인할 수 있습니다.")
         default:
-            return "Xbox Live 인증에 실패했습니다 (XErr \(code == 0 ? "알 수 없음" : String(code)))."
+            let errorCode = code == 0 ? String(localized: "알 수 없음") : String(code)
+            return String(localized: "Xbox Live 인증에 실패했습니다 (XErr \(errorCode)).")
         }
     }
 
@@ -335,7 +336,7 @@ final class AuthStore: NSObject {
             case .cannotOpenBrowser: return String(localized: "로그인 창을 열 수 없습니다.")
             case .noCode: return String(localized: "인증 코드를 받지 못했습니다.")
             case .noUhs: return String(localized: "Xbox Live 사용자 해시를 받지 못했습니다.")
-            case .authorize(let m): return "Microsoft 로그인 실패: \(m)"
+            case .authorize(let m): return String(localized: "Microsoft 로그인 실패: \(m)")
             case .xsts(let m): return m
             case .noProfile(let m):
                 return m ?? String(localized: "이 계정에는 마인크래프트 자바 에디션 프로필이 없습니다.\n")

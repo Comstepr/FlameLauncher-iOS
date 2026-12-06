@@ -315,7 +315,7 @@
 "Documents/runtimes/ 아래에 iOS용 OpenJDK %lld 를 넣어주세요." = "Add OpenJDK %lld for iOS to Documents/runtimes/.";
 "installer 안에 %@ 가 없습니다 (%@)" = "The installer is missing %@ (%@).";
 "요청 실패 (%lld): %@" = "Request failed (%lld): %@";
-"지원하지 않는 압축 방식: %hu" = "Unsupported compression method: %hu";
+"지원하지 않는 압축 방식: %lld" = "Unsupported compression method: %lld";
 "손상된 ZIP: %@" = "Damaged ZIP file: %@";
 "JIT 플래그(CS_DEBUGGED): %@" = "JIT flag (CS_DEBUGGED): %@";
 "켜짐" = "On";
@@ -333,3 +333,12 @@
 "확장 가상 주소: %@ (없으면 힙 상한이 낮아집니다)" = "Extended virtual addressing: %@ (a lower heap limit applies when unavailable)";
 "메모리 상한 완화: %@" = "Increased memory limit: %@";
 "물리 메모리: %llu MB" = "Physical memory: %llu MB";
+"중앙 디렉터리 헤더 서명 불일치 @%lld" = "Invalid central directory header at byte %lld";
+"로컬 헤더 서명 불일치 @%lld" = "Invalid local file header at byte %lld";
+"데이터 범위 초과: %@" = "File data extends past the end of the archive: %@";
+"DEFLATE 결과 크기 불일치 (%lld != %lld)" = "DEFLATE size mismatch (%lld instead of %lld)";
+"알 수 없음" = "Unknown";
+"Xbox Live 인증에 실패했습니다 (XErr %@)." = "Xbox Live sign-in failed (XErr %@).";
+"%@%@ 에 맞는 빌드만 보여줍니다" = "Showing builds for %1$@%2$@";
+"%@ 이외의 빌드도 보여줍니다" = "Also show builds for other versions besides %@";
+"iOS 는 앱이 가상 네트워크 장치를 만드는 것을 허용하지 않습니다. 그래서 **방을 여는 쪽은 그대로 동작**하지만, 참가할 때는 서버 목록에 자동으로 뜨지 않고 위에 나온 주소를 직접 입력해야 합니다." = "iOS limits virtual network devices. **Hosting a room works normally.** To join a room, enter the address above manually in Minecraft’s server list.";

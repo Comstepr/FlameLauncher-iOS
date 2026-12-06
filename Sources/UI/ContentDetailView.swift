@@ -157,7 +157,7 @@ struct ContentDetailView: View {
                     .toggleStyle(.switch)
                     .tint(FlameColor.primary)
                     .fixedSize()
-                    .help("\(target.mcVersion) 이외의 빌드도 보여줍니다")
+                    .help(String(localized: "\(target.mcVersion) 이외의 빌드도 보여줍니다"))
                 }
             }
 

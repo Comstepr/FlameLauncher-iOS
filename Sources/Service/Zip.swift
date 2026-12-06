@@ -27,7 +27,7 @@ enum Zip {
         var errorDescription: String? {
             switch self {
             case .notAZip: return String(localized: "ZIP 파일이 아닙니다 (중앙 디렉터리를 찾지 못함)")
-            case .unsupportedMethod(let m): return String(localized: "지원하지 않는 압축 방식: \(m)")
+            case .unsupportedMethod(let m): return String(localized: "지원하지 않는 압축 방식: \(Int(m))")
             case .corrupt(let m): return String(localized: "손상된 ZIP: \(m)")
             }
         }
@@ -43,7 +43,7 @@ enum Zip {
         out.reserveCapacity(count)
         for _ in 0..<count {
             guard offset + 46 <= data.count, data.u32(offset) == 0x0201_4b50 else {
-                throw ZipError.corrupt("중앙 디렉터리 헤더 서명 불일치 @\(offset)")
+                throw ZipError.corrupt(String(localized: "중앙 디렉터리 헤더 서명 불일치 @\(offset)"))
             }
             let nameLen = Int(data.u16(offset + 28))
             let extraLen = Int(data.u16(offset + 30))
@@ -67,13 +67,13 @@ enum Zip {
     static func read(_ entry: Entry, from data: Data) throws -> Data {
         let lh = entry.localHeaderOffset
         guard lh + 30 <= data.count, data.u32(lh) == 0x0403_4b50 else {
-            throw ZipError.corrupt("로컬 헤더 서명 불일치 @\(lh)")
+            throw ZipError.corrupt(String(localized: "로컬 헤더 서명 불일치 @\(lh)"))
         }
         // ⚠️ 파일명/extra 길이는 로컬 헤더 것을 써야 한다. 중앙 디렉터리와 extra 길이가
         //    다른 아카이브가 흔해서(정렬 패딩), 중앙 것을 쓰면 데이터 시작점이 어긋난다.
         let start = lh + 30 + Int(data.u16(lh + 26)) + Int(data.u16(lh + 28))
         let end = start + entry.compressedSize
-        guard end <= data.count else { throw ZipError.corrupt("데이터 범위 초과: \(entry.path)") }
+        guard end <= data.count else { throw ZipError.corrupt(String(localized: "데이터 범위 초과: \(entry.path)")) }
         let raw = data.subdata(in: start..<end)
 
         switch entry.method {
@@ -146,7 +146,7 @@ enum Zip {
             }
         }
         guard produced == size else {
-            throw ZipError.corrupt("DEFLATE 결과 크기 불일치 (\(produced) != \(size))")
+            throw ZipError.corrupt(String(localized: "DEFLATE 결과 크기 불일치 (\(produced) != \(size))"))
         }
         return output
     }
