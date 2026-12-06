@@ -173,6 +173,7 @@ bool FlameNativeRequestTrollStoreJIT(void);
 /// 우리 도우미 앱(FlameJIT)에게 JIT 를 요청한다. 깔려 있지 않거나 페어링 파일이 없으면 false.
 /// 우리 도우미(FlameJIT)로 켤 수 있는 상태인가.
 bool FlameNativeFlameJITAvailable(void);
+bool FlameNativeStikDebugAvailable(void);
 
 bool FlameNativeRequestFlameJIT(void);
 

@@ -398,6 +398,8 @@ static NSString *FlameJITScriptBase64(void) {
 ///    도우미를 다시 깔아도 사용자가 할 일이 없다.
 /// 우리 도우미로 켤 수 있는 상태인가(앱이 깔려 있고 페어링 파일도 있다).
 bool FlameNativeFlameJITAvailable(void) {
+    // FlameJIT only accepts the upstream launcher's bundle ID prefix.
+    if (![NSBundle.mainBundle.bundleIdentifier hasPrefix:@"kr.co.donghyun.flamelauncher"]) return false;
     NSURL *probe = [NSURL URLWithString:@"flamejit://enable-jit"];
     if (![UIApplication.sharedApplication canOpenURL:probe]) return false;
     NSURL *documents = [NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory
@@ -445,56 +447,58 @@ bool FlameNativeRequestFlameJIT(void) {
     return true;
 }
 
-/// StikDebug / SideStore 에게 **우리 프로세스에 붙어 JIT 를 켜 달라**고 요청한다.
-///
-/// ⚠️ iOS 26 + TXM 기기는 프로세스가 스스로 실행 가능 메모리를 못 얻는다. 디버거가
-///    대신 할당해 주는 수밖에 없고, 그 역할을 하는 도구가 StikDebug(17.4+) / SideStore 다.
-///    Amethyst 의 `invokeAfterJITEnabled:` 와 같은 규약이다.
-///
-/// ⭐️ `script-data` 로 `UniversalJIT26.js` 를 **같이 실어 보낸다.** 이게 핵심이다 —
-///    안 보내면 사용자가 StikDebug 안에서 스크립트를 따로 지정해야 하고, 그 지정은
-///    **앱을 다시 설치할 때마다 풀린다**(이 프로젝트에서 몇 번이나 겪었다).
-///    실어 보내면 재설치와 무관하게 항상 같은 스크립트로 붙는다.
-///
-/// - Returns: 요청을 보냈으면 true. 켜졌는지는 호출자가 폴링으로 확인해야 한다.
-bool FlameNativeRequestDebuggerJIT(void) {
-    // 우리 도우미가 깔려 있고 페어링 파일이 있으면 그쪽이 먼저다(사용자가 할 일이 없다).
-    if (FlameNativeRequestFlameJIT()) return true;
+static NSString *FlameNativeStikDebugScheme(void) {
+    UIApplication *application = UIApplication.sharedApplication;
+    if ([application canOpenURL:[NSURL URLWithString:@"stikdebug://enable-jit"]]) return @"stikdebug";
+    if ([application canOpenURL:[NSURL URLWithString:@"stikjit://enable-jit"]]) return @"stikjit";
+    return nil;
+}
 
-    NSString *bundleId = NSBundle.mainBundle.bundleIdentifier;
-    NSString *urlString;
+bool FlameNativeStikDebugAvailable(void) {
+    return FlameNativeStikDebugScheme() != nil;
+}
 
-    if (@available(iOS 17.4, *)) {
-        NSString *scriptParam = @"";
-        // 미러 경로를 타는 기기에서만 스크립트가 필요하다(그 외에는 CS_DEBUGGED 만으로 충분).
-        if (FlameNativeHasJITFlags(FlameJITFlagForceMirrored | FlameJITFlagHasTXM)) {
-            NSString *path = [NSBundle.mainBundle pathForResource:@"UniversalJIT26" ofType:@"js"];
-            NSData *script = path ? [NSData dataWithContentsOfFile:path] : nil;
-            if (script) {
-                NSString *encoded = [[script base64EncodedStringWithOptions:0]
-                    stringByAddingPercentEncodingWithAllowedCharacters:
-                        NSCharacterSet.URLQueryAllowedCharacterSet];
-                scriptParam = [@"&script-data=" stringByAppendingString:encoded];
-            }
-        }
-        urlString = [NSString stringWithFormat:
-            @"stikjit://enable-jit?bundle-id=%@&pid=%d%@", bundleId, getpid(), scriptParam];
-    } else {
-        // 16.7 ~ 17.3. SideStore 는 bundle-id 를 받지 않고 pid 만 본다.
-        urlString = [NSString stringWithFormat:@"sidestore://sidejit-enable?pid=%d", getpid()];
+static NSURL *FlameNativeStikDebugURL(BOOL relaunch) {
+    NSString *scheme = FlameNativeStikDebugScheme();
+    NSString *bundleID = NSBundle.mainBundle.bundleIdentifier;
+    if (!scheme || !bundleID) return nil;
+
+    NSURLComponents *components = [[NSURLComponents alloc] init];
+    components.scheme = scheme;
+    components.host = @"enable-jit";
+    NSMutableArray<NSURLQueryItem *> *items = [NSMutableArray arrayWithObject:
+        [NSURLQueryItem queryItemWithName:@"bundle-id" value:bundleID]];
+    if (!relaunch) {
+        [items addObject:[NSURLQueryItem queryItemWithName:@"pid"
+            value:[NSString stringWithFormat:@"%d", getpid()]]];
     }
+    if (FlameNativeHasJITFlags(FlameJITFlagForceMirrored | FlameJITFlagHasTXM)) {
+        NSString *script = FlameJITScriptBase64();
+        if (!script) return nil;
+        // NSURLQueryItem performs the URL escaping, so supply the unescaped Base64 here.
+        [items addObject:[NSURLQueryItem queryItemWithName:@"script-data"
+            value:[script stringByRemovingPercentEncoding]]];
+    }
+    components.queryItems = items;
+    return components.URL;
+}
 
-    NSURL *url = [NSURL URLWithString:urlString];
-    if (!url) return false;
+bool FlameNativeRequestDebuggerJIT(void) {
+    if (FlameNativeFlameJITAvailable() && FlameNativeRequestFlameJIT()) return true;
 
-    // ⚠️ 예전에는 무조건 true 를 돌려줬다. 그러면 JIT 도구가 **설치돼 있지 않아도**
-    //    "요청 보냈음"이 되어, 호출자는 영원히 오지 않을 CS_DEBUGGED 를 기다린다
-    //    (화면에는 아무 설명 없이 스피너만 돈다).
-    //    canOpenURL 은 Info.plist 의 LSApplicationQueriesSchemes 에 스킴이 있어야 답한다.
-    if (![UIApplication.sharedApplication canOpenURL:url]) return false;
+    NSURL *url;
+    if (@available(iOS 17.4, *)) {
+        url = FlameNativeStikDebugURL(NO);
+    } else {
+        url = [NSURL URLWithString:
+            [NSString stringWithFormat:@"sidestore://sidejit-enable?pid=%d", getpid()]];
+    }
+    if (!url || ![UIApplication.sharedApplication canOpenURL:url]) return false;
 
     dispatch_async(dispatch_get_main_queue(), ^{
-        [UIApplication.sharedApplication openURL:url options:@{} completionHandler:nil];
+        [UIApplication.sharedApplication openURL:url options:@{} completionHandler:^(BOOL opened) {
+            FlameJITLog(@"Debugger app opened: %@", opened ? @"yes" : @"no");
+        }];
     });
     return true;
 }
@@ -513,22 +517,8 @@ bool FlameNativeRequestDebuggerJIT(void) {
 bool FlameNativeRequestDebuggerJITForRelaunch(void) {
     if (@available(iOS 17.4, *)) {} else return false;   // 17.3 이하는 pid 로만 동작한다
 
-    NSString *bundleId = NSBundle.mainBundle.bundleIdentifier;
-    NSString *scriptParam = @"";
-    if (FlameNativeHasJITFlags(FlameJITFlagForceMirrored | FlameJITFlagHasTXM)) {
-        NSString *path = [NSBundle.mainBundle pathForResource:@"UniversalJIT26" ofType:@"js"];
-        NSData *script = path ? [NSData dataWithContentsOfFile:path] : nil;
-        if (script) {
-            NSString *encoded = [[script base64EncodedStringWithOptions:0]
-                stringByAddingPercentEncodingWithAllowedCharacters:
-                    NSCharacterSet.URLQueryAllowedCharacterSet];
-            scriptParam = [@"&script-data=" stringByAppendingString:encoded];
-        }
-    }
-
-    NSURL *url = [NSURL URLWithString:
-        [NSString stringWithFormat:@"stikjit://enable-jit?bundle-id=%@%@", bundleId, scriptParam]];
-    if (!url || ![UIApplication.sharedApplication canOpenURL:url]) return false;
+    NSURL *url = FlameNativeStikDebugURL(YES);
+    if (!url) return false;
 
     [UIApplication.sharedApplication openURL:url options:@{} completionHandler:nil];
     return true;

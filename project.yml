@@ -157,6 +157,7 @@ targets:
         # "도구가 없는 것"과 "못 물어본 것"을 구분할 수 없다.
         LSApplicationQueriesSchemes:
           - flamejit
+          - stikdebug
           - stikjit
           - sidestore
         # FlameJIT 이 일을 끝내고 돌아올 때 쓴다(flamelauncher://jit-done).

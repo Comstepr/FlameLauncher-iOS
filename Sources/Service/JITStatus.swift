@@ -50,10 +50,7 @@ final class JITStatus {
             case .altServer:
                 return String(localized: "컴퓨터의 AltServer 와 같은 Wi-Fi 에 있어야 합니다. 찾는 중…")
             case .debugger:
-                return """
-                JIT 도우미로 자동 전환됐다가 곧 돌아옵니다. 별도 조작은 필요 없어요.
-                페어링 파일과 스크립트를 같이 보내므로 도우미에서 고를 것은 없습니다.
-                """
+                return String(localized: "The debugger will open to turn on JIT. Keep LocalDevVPN connected.")
             case .manual:
                 return """
                 기기에서 StikDebug 를 열고 FlameLauncher 를 선택해 JIT 를 켜주세요.
@@ -144,7 +141,7 @@ final class JITStatus {
             //    기기에서는 AltServer 경로가 먼저 걸려 버리는데, 그건 컴퓨터가 같은
             //    Wi-Fi 에 있어야 하고 iOS 18 에서는 JIT 를 못 켠다 — 실측: 그 상태로
             //    "JIT 가 필요합니다" 화면에서 멈췄다. 도우미는 기기 안에서 끝난다.
-            if FlameNativeFlameJITAvailable() { return .debugger }
+            if FlameNativeFlameJITAvailable() || FlameNativeStikDebugAvailable() { return .debugger }
             if FlameNativeAltServerAvailable() { return .altServer }
             // ⚠️ 예전에는 여기서 바로 .manual 이었다 — 사용자가 StikDebug 를 열고 앱을
             //    고르고 스크립트를 지정하는 걸 매번 손으로 해야 했다.
