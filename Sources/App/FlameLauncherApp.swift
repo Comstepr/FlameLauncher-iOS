@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // 진입점은 `Sources/Natives/main.m` + `FlameAppDelegate` 다.
 // SwiftUI 의 `@main` 을 쓰지 않는 이유는 main.m 머리말 참고
@@ -33,16 +34,8 @@ struct RootView: View {
                     }
                 }
         }
-        .fullScreenCover(item: $launcher.runningInstance) { meta in
-                // ⚠️ 시트/커버는 SwiftUI 가 **별도의 PresentationHostingController** 로 띄운다.
-                //    우리는 환경을 루트 UIHostingController 바깥에서 걸기 때문에(AppDelegate),
-                //    iOS 는 알아서 복사해 주지만 맥('Designed for iPad')은 안 해준다 —
-                //    그쪽에서 @Environment(LauncherModel.self) 를 읽는 순간
-                //    "No Observable object of type LauncherModel found" 로 죽는다.
-                //    모달 경계에서는 직접 넣어준다.
-            GameView(meta: meta)
-                .environment(launcher)
-                .environment(AuthStore.shared)
+        .background {
+            GamePresentation(instance: launcher.runningInstance, launcher: launcher)
         }
         // JIT 은 실행 시점이 아니라 **여기서** 미리 확보한다. 설치가 끝나자마자 실행으로
         // 이어지는 흐름(installAndPlay) 한가운데서 StikDebug 로 튀어나가지 않게 하려는 것이다.
@@ -55,6 +48,74 @@ struct RootView: View {
             // JIT 게이트에 걸려 멈춰 선다(부팅 중 코드 캐시를 못 잡아 죽기 때문).
             launcher.resumePendingLaunchIfNeeded()
         }
+    }
+}
+
+/// Use our own full-screen hosting controller so UIKit consults the active
+/// game window for pointer lock, even after we move the SDL view out of its window.
+private struct GamePresentation: UIViewControllerRepresentable {
+    let instance: InstanceMeta?
+    let launcher: LauncherModel
+
+    func makeUIViewController(context: Context) -> Presenter {
+        Presenter()
+    }
+
+    func updateUIViewController(_ controller: Presenter, context: Context) {
+        controller.instance = instance
+        controller.launcher = launcher
+        Task { @MainActor in
+            controller.updatePresentation()
+        }
+    }
+
+    final class Presenter: UIViewController {
+        var instance: InstanceMeta?
+        weak var launcher: LauncherModel?
+        private weak var game: GameHostingController?
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            updatePresentation()
+        }
+
+        func updatePresentation() {
+            guard let instance, let launcher else {
+                game?.dismiss(animated: true)
+                return
+            }
+            guard game == nil, viewIfLoaded?.window != nil else { return }
+
+            let controller = GameHostingController(instance: instance, launcher: launcher)
+            controller.modalPresentationStyle = .fullScreen
+            game = controller
+            present(controller, animated: true)
+        }
+    }
+}
+
+private final class GameHostingController: UIHostingController<AnyView> {
+    private var locksPointer = false
+    override var prefersPointerLocked: Bool { locksPointer }
+    override var childViewControllerForPointerLock: UIViewController? { nil }
+
+    init(instance: InstanceMeta, launcher: LauncherModel) {
+        super.init(rootView: AnyView(EmptyView()))
+        rootView = AnyView(
+            GameView(meta: instance, onPointerLockChange: { [weak self] locked in
+                guard let self, locksPointer != locked else { return }
+                locksPointer = locked
+                setNeedsUpdateOfPrefersPointerLocked()
+            })
+            .environment(launcher)
+            .environment(AuthStore.shared)
+            .preferredColorScheme(.dark)
+            .tint(FlameColor.primary)
+        )
+    }
+
+    @MainActor required dynamic init?(coder: NSCoder) {
+        fatalError("GameHostingController must be created with an instance")
     }
 }
 

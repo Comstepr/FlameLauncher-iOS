@@ -9,6 +9,7 @@ import SwiftUI
 ///   4. InGameMenuView   — ☰ 로 여는 오른쪽 슬라이드 패널
 struct GameView: View {
     let meta: InstanceMeta
+    let onPointerLockChange: (Bool) -> Void
 
     @Environment(LauncherModel.self) private var launcher
     @Environment(AuthStore.self) private var auth
@@ -39,6 +40,10 @@ struct GameView: View {
 
     /// 레이어 종류를 결정하므로 서피스를 만들기 전에 정해져야 한다.
     private var renderer: Renderer { RendererStore.resolve(for: meta) }
+
+    private var shouldLockPointer: Bool {
+        scenePhase == .active && !isBooting && isGrabbing && !showMenu && !showKeyboard
+    }
 
     var body: some View {
         ZStack {
@@ -170,6 +175,14 @@ struct GameView: View {
         }
         .onAppear(perform: startGamepad)
         .onDisappear(perform: teardown)
+        .onChange(of: shouldLockPointer, initial: true) { _, locked in
+            onPointerLockChange(locked)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIPointerLockState.didChangeNotification)) { _ in
+            if let state = surface?.window?.windowScene?.pointerLockState {
+                print("[FlameLauncher] Pointer lock: \(state.isLocked)")
+            }
+        }
         .onChange(of: scenePhase) { _, phase in
             // 백그라운드로 가면 게임을 일시정지시킨다 — 안 그러면 돌아왔을 때
             // 눌려 있던 키가 남아 캐릭터가 계속 움직인다.
@@ -271,6 +284,7 @@ struct GameView: View {
     }
 
     private func teardown() {
+        onPointerLockChange(false)
         jit.cancel()
         pollTimer?.invalidate()
         pollTimer = nil
