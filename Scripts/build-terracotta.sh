@@ -49,6 +49,8 @@ emit_patch() {   # emit_patch <저장소경로> <이름>
 }
 
 TC_REPO="https://github.com/PCL-Community/Terracotta-lib.git"
+# This is the Terracotta revision expected by the patch anchors below.
+TC_REV="57fd2e03c14882e2a69117595b6efecf1666c4e1"
 ET_REPO="https://github.com/burningtnt/EasyTier.git"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$(mktemp -d)"
@@ -73,8 +75,10 @@ rustup target list --installed | grep -qx aarch64-apple-ios || {
 
 # ── 기대 EasyTier 버전은 저장소가 직접 적어 둔다. 추측하지 않는다. ──
 echo "▸ Terracotta-lib 받는 중…"
-git clone --depth 1 "$TC_REPO" "$WORK/terracotta" >/dev/null 2>&1
 TC="$WORK/terracotta"
+git init -q "$TC"
+git -C "$TC" fetch -q --depth 1 "$TC_REPO" "$TC_REV"
+git -C "$TC" checkout -q FETCH_HEAD
 
 ET_TAG="$(sed -n '/\[package.metadata.easytier\]/,/^\[/p' "$TC/Cargo.toml" \
           | sed -n 's/^version *= *"\(.*\)"/\1/p' | head -1)"
@@ -237,7 +241,14 @@ emit_patch "$TC" terracotta
 emit_patch "$WORK/easytier" easytier
 
 echo "▸ 빌드 (aarch64-apple-ios, $PROFILE)"
-( cd "$TC" && cargo build --target aarch64-apple-ios --lib ${CARGO_FLAGS[@]+"${CARGO_FLAGS[@]}"} >/dev/null )
+(
+  cd "$TC"
+  # Newer libc releases hide the iOS socket definitions used by this EasyTier revision.
+  # Pin mio to a release that accepts the last compatible libc version.
+  cargo update -p mio --precise 1.2.4
+  cargo update -p libc --precise 0.2.189
+  cargo build --target aarch64-apple-ios --lib ${CARGO_FLAGS[@]+"${CARGO_FLAGS[@]}"} >/dev/null
+)
 
 LIB="$TC/target/aarch64-apple-ios/$PROFILE/libterracotta.a"
 [ -f "$LIB" ] || { echo "빌드 산출물이 없습니다"; exit 1; }
